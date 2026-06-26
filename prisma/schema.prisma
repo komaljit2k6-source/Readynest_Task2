@@ -1,0 +1,99 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              Int              @id @default(autoincrement())
+  email           String           @unique
+  password        String
+  name            String
+  college         String?
+  major           String?
+  avatar          String?          @default("avatar1")
+  role            String           @default("STUDENT") // STUDENT or ADMIN
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  subjects        Subject[]
+  timetableEvents TimetableEvent[]
+  tasks           Task[]
+  notes           Note[]
+}
+
+model Subject {
+  id               Int                @id @default(autoincrement())
+  name             String
+  code             String?
+  targetPercentage Float              @default(75.0)
+  userId           Int
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendanceRecords AttendanceRecord[]
+  tasks            Task[]
+  timetableEvents  TimetableEvent[]
+  createdAt        DateTime           @default(now())
+}
+
+model AttendanceRecord {
+  id        Int      @id @default(autoincrement())
+  date      DateTime
+  status    String   // PRESENT, ABSENT, CANCELLED, LATE
+  subjectId Int
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model TimetableEvent {
+  id            Int      @id @default(autoincrement())
+  dayOfWeek     Int      // 1 = Monday, 2 = Tuesday, 3 = Wednesday, 4 = Thursday, 5 = Friday
+  startTime     String   // HH:MM (24h)
+  endTime       String   // HH:MM (24h)
+  subjectId     Int?
+  subject       Subject? @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  customSubject String?  // Fallback title if no subject link
+  room          String?
+  teacher       String?
+  color         String?  // CSS/Tailwind class like "bg-blue-500"
+  userId        Int
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+}
+
+model Task {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  dueDate     DateTime
+  completed   Boolean  @default(false)
+  priority    String   @default("MEDIUM") // LOW, MEDIUM, HIGH
+  subjectId   Int?
+  subject     Subject? @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Note {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  category  String   @default("General") // General, Lecture, Exam, Homework
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notice {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  category  String   @default("GENERAL") // GENERAL, URGENT, ACADEMIC, EVENT
+  postedBy  String
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+}
